@@ -13,7 +13,8 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS "groups" (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL
+    name TEXT NOT NULL,
+    created_by INTEGER REFERENCES users(id)
   );
 
   CREATE TABLE IF NOT EXISTS group_members (
@@ -45,6 +46,20 @@ db.exec(`
 const expenseColumns = db.prepare('PRAGMA table_info(expenses)').all();
 if (expenseColumns.some((column) => column.name === 'category')) {
   db.exec('ALTER TABLE expenses DROP COLUMN category');
+}
+
+// Migration: older databases have no "created_by" column in groups.
+// Add it and make the first member of each existing group its admin.
+const groupColumns = db.prepare('PRAGMA table_info("groups")').all();
+if (!groupColumns.some((column) => column.name === 'created_by')) {
+  db.exec('ALTER TABLE "groups" ADD COLUMN created_by INTEGER REFERENCES users(id)');
+  db.exec(`
+    UPDATE "groups"
+       SET created_by = (SELECT user_id FROM group_members
+                          WHERE group_id = "groups".id
+                          ORDER BY rowid LIMIT 1)
+     WHERE created_by IS NULL
+  `);
 }
 
 module.exports = db;

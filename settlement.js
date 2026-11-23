@@ -53,7 +53,20 @@ function computeBalances(members, rows) {
   return [...balances.values()];
 }
 
-function buildSummary(members, rows, currentUserId) {
+// Total amount each member has paid so far (for the bar chart), biggest first.
+// paidRows: [{ user_id, paid_cents }] - members without expenses count as 0.
+function computePaid(members, paidRows) {
+  const paid = new Map(paidRows.map((row) => [row.user_id, row.paid_cents]));
+  const result = members.map((m) => ({
+    user_id: m.id,
+    name: m.name,
+    paid_cents: paid.get(m.id) || 0,
+  }));
+  result.sort((a, b) => b.paid_cents - a.paid_cents || a.name.localeCompare(b.name));
+  return result;
+}
+
+function buildSummary(members, rows, currentUserId, paidRows = []) {
   const debts = netDebts(rows);
   let youOwe = 0;
   let owedToYou = 0;
@@ -63,9 +76,10 @@ function buildSummary(members, rows, currentUserId) {
   }
   return {
     balances: computeBalances(members, rows),
+    paid: computePaid(members, paidRows),
     debts,
     totals: { you_owe_cents: youOwe, owed_to_you_cents: owedToYou },
   };
 }
 
-module.exports = { netDebts, computeBalances, buildSummary };
+module.exports = { netDebts, computeBalances, computePaid, buildSummary };

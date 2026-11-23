@@ -19,6 +19,7 @@ function isMember(groupId, userId) {
   return row !== undefined;
 }
 
+// The person who creates a group is its admin (stored in groups.created_by).
 router.post('/', (req, res) => {
   const name = ((req.body || {}).name || '').trim();
   if (!name) {
@@ -26,7 +27,9 @@ router.post('/', (req, res) => {
   }
 
   const createGroup = db.transaction(() => {
-    const result = db.prepare('INSERT INTO "groups" (name) VALUES (?)').run(name);
+    const result = db
+      .prepare('INSERT INTO "groups" (name, created_by) VALUES (?, ?)')
+      .run(name, req.session.userId);
     db.prepare('INSERT INTO group_members (group_id, user_id) VALUES (?, ?)')
       .run(result.lastInsertRowid, req.session.userId);
     return result.lastInsertRowid;
@@ -39,7 +42,7 @@ router.post('/', (req, res) => {
 router.get('/', (req, res) => {
   const groups = db
     .prepare(`
-      SELECT g.id, g.name
+      SELECT g.id, g.name, g.created_by
       FROM "groups" g
       JOIN group_members gm ON gm.group_id = g.id
       WHERE gm.user_id = ?
@@ -56,13 +59,14 @@ router.get('/:id/members', (req, res) => {
 
   const members = db
     .prepare(`
-      SELECT u.id, u.name, u.email
+      SELECT u.id, u.name, u.email, (u.id = g.created_by) AS is_admin
       FROM users u
       JOIN group_members gm ON gm.user_id = u.id
+      JOIN "groups" g ON g.id = gm.group_id
       WHERE gm.group_id = ?
     `)
     .all(groupId);
-  res.json(members);
+  res.json(members.map((m) => ({ ...m, is_admin: m.is_admin === 1 })));
 });
 
 router.post('/:id/members', (req, res) => {

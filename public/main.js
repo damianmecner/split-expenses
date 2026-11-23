@@ -121,18 +121,29 @@ function renderMembers() {
   const list = $('member-list');
   list.replaceChildren();
   for (const member of state.members) {
-    list.appendChild(el('li', member.name));
+    list.appendChild(el('li', member.name + (member.is_admin ? ' (admin)' : '')));
   }
 }
 
 /* ---------- Expense form ---------- */
 
+function isCurrentUserAdmin() {
+  const me = state.members.find((member) => member.id === state.user.id);
+  return Boolean(me && me.is_admin);
+}
+
 function renderExpenseForm() {
   $('expense-date').value = todayString();
+
+  const admin = isCurrentUserAdmin();
+  const hint = $('expense-hint');
+  hint.hidden = admin;
+  hint.textContent = 'Only the group admin can add expenses paid by other people. You can add your own expenses.';
 
   const paidBy = $('expense-paid-by');
   paidBy.replaceChildren();
   for (const member of state.members) {
+    if (!admin && member.id !== state.user.id) continue;
     const option = el('option', member.name);
     option.value = member.id;
     if (member.id === state.user.id) option.selected = true;
@@ -221,6 +232,29 @@ function renderDashboard(summary) {
   for (const person of summary.balances) {
     const sign = person.balance_cents > 0 ? '+' : '';
     balanceList.appendChild(el('li', person.name + ': ' + sign + formatMoney(person.balance_cents)));
+  }
+
+  renderPaidChart(summary.paid);
+}
+
+// Bar chart: one column per person, height = share of the biggest total.
+function renderPaidChart(paid) {
+  const chart = $('paid-chart');
+  chart.replaceChildren();
+  const max = Math.max(1, ...paid.map((person) => person.paid_cents));
+
+  for (const person of paid) {
+    const column = el('div', undefined, 'chart-col');
+    column.appendChild(el('span', formatMoney(person.paid_cents), 'chart-value'));
+
+    const track = el('div', undefined, 'chart-track');
+    const bar = el('div', undefined, 'chart-bar');
+    bar.style.height = (person.paid_cents / max) * 100 + '%';
+    track.appendChild(bar);
+    column.appendChild(track);
+
+    column.appendChild(el('span', person.name, 'chart-name'));
+    chart.appendChild(column);
   }
 }
 

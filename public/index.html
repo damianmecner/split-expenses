@@ -75,11 +75,15 @@
 
               <h3>Balance per person</h3>
               <ul id="balance-list" class="chips"></ul>
+
+              <h3>Total paid per person</h3>
+              <div id="paid-chart" class="chart" role="img" aria-label="Bar chart: total amount paid by each person"></div>
             </div>
 
             <div class="card">
               <h2>Add expense</h2>
               <form id="expense-form" class="stack">
+                <p id="expense-hint" class="muted hint" hidden></p>
                 <div class="grid">
                   <label>Description <input id="expense-description" type="text" maxlength="100" placeholder="Biedronka"></label>
                   <label>Amount (PLN) <input id="expense-amount" type="text" inputmode="decimal" placeholder="90.00" required></label>

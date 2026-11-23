@@ -167,3 +167,12 @@ h3 { margin: 20px 0 8px; font-size: 0.95rem; font-weight: 600; color: var(--mute
 .debt-list { list-style: none; margin: 0; padding: 0; }
 .debt-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .debt-list .debt-row:last-child { border-bottom: none; }
+
+.hint { margin: 0; font-size: 0.9rem; }
+
+.chart { display: flex; align-items: flex-end; gap: 16px; padding: 8px 4px 0; overflow-x: auto; }
+.chart-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 72px; flex: 1; max-width: 140px; }
+.chart-value { font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart-track { display: flex; align-items: flex-end; width: 100%; height: 160px; border-bottom: 1px solid var(--line); }
+.chart-bar { width: 100%; min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.chart-name { font-size: 0.9rem; text-align: center; word-break: break-word; }

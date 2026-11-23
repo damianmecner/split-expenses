@@ -62,6 +62,15 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'The person who paid must be a member of the group.' });
   }
 
+  // The group creator is the admin: only the admin may add expenses paid by other people.
+  const group = db.prepare('SELECT created_by FROM "groups" WHERE id = ?').get(groupId);
+  const isAdmin = group.created_by === req.session.userId;
+  if (!isAdmin && paidBy !== req.session.userId) {
+    return res
+      .status(403)
+      .json({ error: 'Only the group admin can add expenses paid by other people.' });
+  }
+
   const splitBetween = Array.isArray(body.splitBetween)
     ? [...new Set(body.splitBetween.map(Number))].filter(Number.isInteger)
     : [];

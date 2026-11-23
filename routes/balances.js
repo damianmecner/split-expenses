@@ -46,7 +46,17 @@ router.get('/', (req, res) => {
     )
     .all(groupId);
 
-  res.json(buildSummary(members, rows, userId));
+  // Total paid per person (all expenses, settled or not) for the bar chart.
+  const paidRows = db
+    .prepare(
+      `SELECT paid_by AS user_id, SUM(amount_cents) AS paid_cents
+         FROM expenses
+        WHERE group_id = ?
+        GROUP BY paid_by`
+    )
+    .all(groupId);
+
+  res.json(buildSummary(members, rows, userId, paidRows));
 });
 
 module.exports = router;
