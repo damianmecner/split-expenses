@@ -3,7 +3,7 @@ const session = require('express-session');
 const db = require('./database');
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '8mb' })); // receipt photos are sent as JSON
 app.use(
   session({
     secret: 'dev-secret-change-me',

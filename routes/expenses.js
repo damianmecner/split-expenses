@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../database');
+const { parseReceipt } = require('../receipt');
 
 const router = express.Router({ mergeParams: true });
 
@@ -86,12 +87,21 @@ router.post('/', (req, res) => {
   const date =
     /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') && !isNaN(new Date(body.date)) ? body.date : today;
 
+  // Optional receipt photo (sent as a data URL). Invalid files are rejected.
+  let receipt = null;
+  if (body.receipt) {
+    receipt = parseReceipt(body.receipt);
+    if (!receipt) {
+      return res.status(400).json({ error: 'The receipt must be a JPG, PNG or WEBP image up to 5 MB.' });
+    }
+  }
+
   const save = db.transaction(() => {
     const result = db
       .prepare(
-        'INSERT INTO expenses (group_id, paid_by, amount_cents, description, date) VALUES (?, ?, ?, ?, ?)'
+        'INSERT INTO expenses (group_id, paid_by, amount_cents, description, date, receipt_image, receipt_type) VALUES (?, ?, ?, ?, ?, ?, ?)'
       )
-      .run(groupId, paidBy, amountCents, description, date);
+      .run(groupId, paidBy, amountCents, description, date, receipt ? receipt.buffer : null, receipt ? receipt.type : null);
 
     const expenseId = result.lastInsertRowid;
     const insertShare = db.prepare(
@@ -120,6 +130,7 @@ router.get('/', (req, res) => {
     .prepare(
       `
       SELECT e.id, e.amount_cents, e.description, e.date,
+             (e.receipt_image IS NOT NULL) AS has_receipt,
              e.paid_by, u.name AS paid_by_name,
              (SELECT group_concat(us.name, ', ')
                 FROM expense_shares s
@@ -133,7 +144,28 @@ router.get('/', (req, res) => {
     )
     .all(groupId);
 
-  res.json(expenses);
+  res.json(expenses.map((expense) => ({ ...expense, has_receipt: expense.has_receipt === 1 })));
+});
+
+// Receipt photo of one expense. Only members of the group may see it.
+router.get('/:expenseId/receipt', (req, res) => {
+  const groupId = Number(req.params.groupId);
+  const expenseId = Number(req.params.expenseId);
+  if (!isMember(groupId, req.session.userId)) {
+    return res.status(403).json({ error: 'You are not a member of this group.' });
+  }
+
+  const row = db
+    .prepare('SELECT receipt_image, receipt_type FROM expenses WHERE id = ? AND group_id = ?')
+    .get(expenseId, groupId);
+  if (!row || !row.receipt_image) {
+    return res.status(404).json({ error: 'This expense has no receipt photo.' });
+  }
+
+  res.set('Content-Type', row.receipt_type);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.send(row.receipt_image);
 });
 
 module.exports = router;

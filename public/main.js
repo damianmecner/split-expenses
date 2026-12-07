@@ -188,8 +188,54 @@ function renderExpenses(expenses) {
     row.appendChild(el('td', expense.paid_by_name));
     row.appendChild(el('td', formatMoney(expense.amount_cents), 'num'));
     row.appendChild(el('td', expense.shared_with || '-', 'wrap'));
+
+    const receiptCell = el('td');
+    if (expense.has_receipt) {
+      const viewButton = el('button', 'View', 'ghost small');
+      viewButton.type = 'button';
+      viewButton.addEventListener('click', () => openReceipt(expense.id));
+      receiptCell.appendChild(viewButton);
+    } else {
+      receiptCell.textContent = '-';
+    }
+    row.appendChild(receiptCell);
     body.appendChild(row);
   }
+}
+
+/* ---------- Receipt photos ---------- */
+
+// Shrinks a photo in the browser (max 1600 px, JPEG) before uploading it.
+// Phone photos are several MB; after this they are usually 200-500 KB.
+async function prepareReceipt(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Choose a JPG, PNG or WEBP image.');
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('This image could not be read.'));
+      img.src = url;
+    });
+    const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function openReceipt(expenseId) {
+  $('receipt-img').src = '/api/groups/' + state.groupId + '/expenses/' + expenseId + '/receipt';
+  $('receipt-dialog').showModal();
 }
 
 /* ---------- Dashboard (debts) ---------- */
@@ -344,22 +390,46 @@ $('expense-form').addEventListener('submit', async (event) => {
     Number(box.value)
   );
 
+  const saveButton = event.submitter;
+  if (saveButton) saveButton.disabled = true;
+
+  let receipt;
+  const file = $('expense-receipt').files[0];
+  if (file) {
+    try {
+      receipt = await prepareReceipt(file);
+    } catch (error) {
+      if (saveButton) saveButton.disabled = false;
+      return showMessage(error.message);
+    }
+  }
+
   const result = await api('/api/groups/' + state.groupId + '/expenses', 'POST', {
     description: $('expense-description').value,
     amount: $('expense-amount').value,
     date: $('expense-date').value,
     paidBy: Number($('expense-paid-by').value),
     splitBetween: splitBetween,
+    receipt: receipt,
   });
+  if (saveButton) saveButton.disabled = false;
   if (!result.ok) {
     return showMessage(result.data.error || 'Could not save the expense.');
   }
 
   $('expense-description').value = '';
   $('expense-amount').value = '';
+  $('expense-receipt').value = '';
   showMessage('Expense saved.', 'ok');
   await loadExpenses();
   await loadBalances();
+});
+
+/* ---------- Theme ---------- */
+
+$('theme-select').value = getSavedTheme();
+$('theme-select').addEventListener('change', (event) => {
+  applyTheme(event.target.value, true);
 });
 
 /* ---------- Start ---------- */

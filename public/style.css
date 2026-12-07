@@ -1,4 +1,7 @@
+/* Colors are variables. The default (no data-theme) follows the system;
+   every [data-theme="..."] block below is one selectable theme. */
 :root {
+  color-scheme: light;
   --bg: #eef2f0;
   --card: #ffffff;
   --ink: #14201b;
@@ -12,8 +15,10 @@
   --ok-ink: #14523f;
 }
 
+/* Dark: used when the system is dark and no theme is chosen, or when chosen */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
+    color-scheme: dark;
     --bg: #101714;
     --card: #19231f;
     --ink: #e7efeb;
@@ -27,6 +32,83 @@
     --ok-ink: #a8e2cb;
   }
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101714;
+  --card: #19231f;
+  --ink: #e7efeb;
+  --muted: #9fb0a8;
+  --line: #2c3b35;
+  --accent: #5fc4a5;
+  --accent-ink: #0c1612;
+  --error-bg: #3a1f1a;
+  --error-ink: #f3b4a8;
+  --ok-bg: #173226;
+  --ok-ink: #a8e2cb;
+}
+
+:root[data-theme="ocean"] {
+  color-scheme: light;
+  --bg: #e6f0f8;
+  --card: #ffffff;
+  --ink: #0f2233;
+  --muted: #53687a;
+  --line: #c3d5e4;
+  --accent: #1b6ca8;
+  --accent-ink: #ffffff;
+  --error-bg: #fbe9e7;
+  --error-ink: #8a2b1c;
+  --ok-bg: #e0f1ea;
+  --ok-ink: #14523f;
+}
+
+:root[data-theme="sunset"] {
+  color-scheme: light;
+  --bg: #fbece3;
+  --card: #fffaf6;
+  --ink: #2b1a14;
+  --muted: #7a5c4e;
+  --line: #ebd0bf;
+  --accent: #b4481f;
+  --accent-ink: #ffffff;
+  --error-bg: #fde4df;
+  --error-ink: #8a1f12;
+  --ok-bg: #e6f2e0;
+  --ok-ink: #2d5a14;
+}
+
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --bg: #0e1120;
+  --card: #171b2e;
+  --ink: #e8eaf6;
+  --muted: #a3a9c9;
+  --line: #2a3050;
+  --accent: #8ea2ff;
+  --accent-ink: #0b0f24;
+  --error-bg: #3a1f26;
+  --error-ink: #f5b5c0;
+  --ok-bg: #16322c;
+  --ok-ink: #a5e3d2;
+}
+
+:root[data-theme="contrast"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #000000;
+  --ink: #ffffff;
+  --muted: #e6e6e6;
+  --line: #ffffff;
+  --accent: #ffd400;
+  --accent-ink: #000000;
+  --error-bg: #000000;
+  --error-ink: #ff9a8f;
+  --ok-bg: #000000;
+  --ok-ink: #86f5a6;
+}
+
+:root[data-theme="contrast"] .message { border: 1px solid currentColor; }
 
 * { box-sizing: border-box; }
 
@@ -176,3 +258,24 @@ h3 { margin: 20px 0 8px; font-size: 0.95rem; font-weight: 600; color: var(--mute
 .chart-track { display: flex; align-items: flex-end; width: 100%; height: 160px; border-bottom: 1px solid var(--line); }
 .chart-bar { width: 100%; min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
 .chart-name { font-size: 0.9rem; text-align: center; word-break: break-word; }
+
+/* Header: theme selector + user box */
+.top-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+.theme-label { flex-direction: row; align-items: center; gap: 8px; }
+.theme-label select { min-height: 36px; padding: 4px 8px; }
+
+/* Receipt photos */
+.hint-small { font-size: 0.85rem; }
+td button.small { min-height: 32px; padding: 2px 12px; font-size: 0.9rem; }
+
+.receipt-dialog {
+  max-width: min(92vw, 720px);
+  padding: 16px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.receipt-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.receipt-dialog img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto 12px; border-radius: 4px; }
+.receipt-dialog form { text-align: center; }

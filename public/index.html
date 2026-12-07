@@ -5,13 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Split Expenses</title>
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <header class="top">
     <h1>Split Expenses</h1>
-    <div id="user-box" class="user-box" hidden>
-      <span id="user-name"></span>
-      <button id="logout-btn" type="button" class="ghost">Log out</button>
+    <div class="top-right">
+      <label class="theme-label">Theme
+        <select id="theme-select">
+          <option value="system">System (auto)</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="ocean">Ocean</option>
+          <option value="sunset">Sunset</option>
+          <option value="midnight">Midnight</option>
+          <option value="contrast">High contrast</option>
+        </select>
+      </label>
+      <div id="user-box" class="user-box" hidden>
+        <span id="user-name"></span>
+        <button id="logout-btn" type="button" class="ghost">Log out</button>
+      </div>
     </div>
   </header>
 
@@ -90,6 +104,9 @@
                   <label>Date <input id="expense-date" type="date" required></label>
                   <label>Paid by <select id="expense-paid-by"></select></label>
                 </div>
+                <label>Receipt photo (optional, JPG / PNG / WEBP)
+                  <input id="expense-receipt" type="file" accept="image/jpeg,image/png,image/webp">
+                </label>
                 <fieldset>
                   <legend>Split between</legend>
                   <div id="expense-split" class="checks"></div>
@@ -110,6 +127,7 @@
                       <th>Paid by</th>
                       <th class="num">Amount</th>
                       <th>Split with</th>
+                      <th>Receipt</th>
                     </tr>
                   </thead>
                   <tbody id="expense-body"></tbody>
@@ -121,6 +139,11 @@
       </div>
     </section>
   </main>
+
+  <dialog id="receipt-dialog" class="receipt-dialog">
+    <img id="receipt-img" alt="Receipt photo">
+    <form method="dialog"><button type="submit" class="ghost">Close</button></form>
+  </dialog>
 
   <script src="main.js"></script>
 </body>

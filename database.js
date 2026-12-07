@@ -29,7 +29,9 @@ db.exec(`
     paid_by INTEGER NOT NULL REFERENCES users(id),
     amount_cents INTEGER NOT NULL,
     description TEXT,
-    date TEXT NOT NULL
+    date TEXT NOT NULL,
+    receipt_image BLOB,
+    receipt_type TEXT
   );
 
   CREATE TABLE IF NOT EXISTS expense_shares (
@@ -46,6 +48,13 @@ db.exec(`
 const expenseColumns = db.prepare('PRAGMA table_info(expenses)').all();
 if (expenseColumns.some((column) => column.name === 'category')) {
   db.exec('ALTER TABLE expenses DROP COLUMN category');
+}
+
+// Migration: older databases have no receipt photo columns in expenses.
+const expenseColumnsNow = db.prepare('PRAGMA table_info(expenses)').all();
+if (!expenseColumnsNow.some((column) => column.name === 'receipt_image')) {
+  db.exec('ALTER TABLE expenses ADD COLUMN receipt_image BLOB');
+  db.exec('ALTER TABLE expenses ADD COLUMN receipt_type TEXT');
 }
 
 // Migration: older databases have no "created_by" column in groups.
